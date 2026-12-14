@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>E-Finans</title>
+<meta name="claude:search" content="E-Finans: fon, hisse senedi ve altın varlıklarını adet, alış fiyatı ve güncel fiyatla takip eden portföy uygulaması. Google Tablolar’dan yapıştırılan veriyle toplam değer, kâr/zarar ve dağılımı gösterir. Yatırım takip tablosuna benzer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f2f4f6;--surface:#fff;--ink:#14222e;--mute:#5d6b78;--line:#dde2e7;--fon:#3b5ba9;--hisse:#8a3f6b;--altin:#b0801a;--up:#0f766e;--down:#b4372f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171d;--surface:#18222b;--ink:#e8edf1;--mute:#93a1ad;--line:#2a3640;--fon:#7f9ce0;--hisse:#d68bb8;--altin:#e0b252;--up:#4cc2b5;--down:#f08a82;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171d;--surface:#18222b;--ink:#e8edf1;--mute:#93a1ad;--line:#2a3640;--fon:#7f9ce0;--hisse:#d68bb8;--altin:#e0b252;--up:#4cc2b5;--down:#f08a82;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:22px;font-weight:600;margin:0 0 20px}
+.num{font-variant-numeric:tabular-nums}
+.top{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.box small{color:var(--mute);display:block;margin-bottom:4px}
+.big{font-size:30px;font-weight:600;letter-spacing:-.01em}
+.mid{font-size:20px;font-weight:600}
+.sub{margin-top:4px;font-size:15px;font-weight:500}
+.lbl{color:var(--mute);font-weight:400}
+.range{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 8px}
+.range select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:110px;cursor:pointer}
+.chg{font-size:14px;font-weight:500;margin:6px 0 2px}
+.empty-c{color:var(--mute);font-size:13px;margin:10px 0 0}
+#chart svg{display:block;max-width:640px}
+.tys{margin-bottom:14px}
+.navc{display:flex;justify-content:space-around;gap:6px;padding:8px;margin-top:14px}
+.ni{flex:1;background:none;border:0;color:var(--mute);font:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:8px;cursor:pointer}
+.ni svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ni[aria-current="page"]{color:var(--ink);background:var(--bg);font-weight:500}
+.fx label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
+.fx input,.fx select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+.fx .btn{margin-top:10px;width:100%}
+.fx .btn.primary{margin-top:14px}
+.fx a.btn{display:block;text-align:center;text-decoration:none}
+.set textarea{min-height:150px;margin:6px 0 10px}
+.set input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;margin:6px 0 10px}
+.set ol{margin:6px 0 10px;padding-left:20px;color:var(--mute);font-size:13px}
+.tx{min-width:0}
+.tx th,.tx td{text-align:left}
+.set input[type=url],#vTx input[type=search]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;margin:6px 0 10px}
+.tcs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tcl{display:grid;gap:10px}
+.tc{background:var(--bg);border-radius:10px;padding:12px 14px;min-width:0}
+.tc-h{font-size:13px;color:var(--mute);display:flex;align-items:center}
+.tc-v{font-size:19px;font-weight:600;margin:2px 0}
+.tc-l{margin-top:8px;border-top:1px solid var(--line)}
+.tc-r{display:flex;justify-content:space-between;gap:8px;padding:6px 0;font-size:13px}
+.tc-r .lbl{font-size:12px}
+.lnk{font:inherit;color:var(--fon);background:none;border:0;padding:6px 4px;cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50;padding-top:env(safe-area-inset-top,0px)}
+.modal[hidden]{display:none}
+.sheet{background:var(--surface);color:var(--ink);width:100%;max-width:640px;max-height:85%;overflow:auto;border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.sh-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sh-h b{font-size:17px;font-weight:600}
+.sheet input[type=text],.sheet input[type=url],.sheet input[type=search]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;margin:0 0 10px}
+.tt{min-width:0}
+.tt th:nth-child(2),.tt td:nth-child(2){text-align:right}
+.sheet .note{margin:10px 0 0}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:14px}}
+.mkt{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.mk-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.mk-h small{margin:0;font-weight:500;color:var(--ink);font-size:15px;flex:1}
+.mk-h .lbl{font-size:12px;flex:1 1 100%}
+.mk-r{display:grid;grid-template-columns:1.1fr 1fr 1.3fr;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.mk-r span:last-child{text-align:right;font-size:14px}
+.mk-e{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:center;margin-top:10px}
+.mk-e input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0;text-align:right}
+.up{color:var(--up)}.down{color:var(--down)}
+.dist{margin-bottom:18px}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin:8px 0 10px}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;color:var(--mute);font-size:13px}
+.legend b{color:var(--ink);font-weight:500}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button,.btn{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 14px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.primary{background:var(--up);color:#fff;border-color:var(--up)}
+:focus-visible{outline:2px solid var(--fon);outline-offset:2px}
+.wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;min-width:720px}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:500;color:var(--mute);font-size:13px}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+tr:last-child td{border-bottom:0}
+td input{font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:6px;width:92px;padding:4px 6px;text-align:right}
+td input:hover,td input:focus{border-color:var(--line);background:var(--bg)}
+.tag{display:inline-flex;align-items:center;font-size:13px}
+.x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:18px;line-height:1}
+.x:hover{color:var(--down)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.panel{margin-top:14px;display:none}
+.panel.open{display:block}
+textarea{width:100%;min-height:120px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
+.panel p{margin:0 0 8px;color:var(--mute);font-size:13px}
+.add{display:grid;grid-template-columns:110px 1fr 90px 110px 110px auto;gap:8px;margin-top:8px}
+.add input,.add select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+.empty{padding:34px 18px;text-align:center;color:var(--mute)}
+.note{color:var(--mute);font-size:12.5px;margin-top:16px}
+@media(max-width:700px){.top{grid-template-columns:1fr}.add{grid-template-columns:1fr 1fr}.add input[name=name]{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+<h1>E-Finans</h1>
+<div id="vHome">
+<section class="top" aria-label="Özet">
+ <div class="box"><small>Toplam portföy değeri</small><div class="big num" id="total">—</div><div class="sub num"><span class="lbl">Kâr / zarar</span> <span id="pl">—</span></div>
+ <div class="lbl num" style="font-size:13px;margin-top:2px">Maliyet <span id="cost">—</span></div>
+ <div class="range">
+  <select name="r" aria-label="Dönem">
+   <option value="7">1 H</option>
+   <option value="30" selected>1 A</option>
+   <option value="90">3 A</option>
+   <option value="180">6 A</option>
+   <option value="365">1 Y</option>
+  </select>
+ </div>
+ <div id="chart"></div>
+ <div class="mkt" role="group" aria-label="Finansal Veriler">
+ <div class="mk-h"><small>Finansal Veriler</small><button class="lnk" id="mkAll">Tümü</button><span class="lbl" id="mkT"></span></div>
+ <div id="mkRows"></div>
+  <p class="note" id="mkMsg"></p>
+ <p class="note">Fiyatlar günlük kur verisinden alınır; gram altın ons fiyatından hesaplanır ve kuyumcu ya da banka fiyatından farklı olabilir. Değişim, bir önceki günün verisine göredir.</p>
+</div>
+ </div>
+</section>
+<section class="box tys" aria-label="Yatırım Türleri">
+ <div class="mk-h"><small>Yatırım Türleri</small><button class="lnk" id="tyAll">Tümü</button></div>
+ <div class="tcs" id="tyCards"></div>
+</section>
+</div>
+<div id="vTx" hidden>
+ <section class="box"><div class="mk-h"><small>İşlemler</small></div><div id="txB"></div></section>
+</div>
+<div id="vSet" hidden>
+ <section class="box set"><div class="mk-h"><small>Ayarlar</small></div>
+  <label class="lbl" for="setU">Google Tablo bağlantısı</label>
+  <input type="url" id="setU" placeholder="https://docs.google.com/spreadsheets/d/…">
+  <div class="tools" style="margin-top:0"><button class="btn primary" id="setS">Kaydet ve güncelle</button></div>
+  <p class="note" id="setM"></p>
+  <p class="note">İşlemler sayfası açıkken adres çubuğundaki bağlantıyı yapıştırın. Tablonun paylaşım ayarı “Bağlantıya sahip olan herkes görüntüleyebilir” olmalı.</p>
+ </section>
+<section class="box set" style="margin-top:14px"><div class="mk-h"><small>Veri girişi</small></div>
+  <p class="note" style="margin-top:0">İşlemler menüsünden tabloya satır eklemek için bir kerelik kurulum gerekir (bilgisayardan yapmak daha kolaydır):</p>
+  <ol>
+   <li>Google Tablonuzda Uzantılar &gt; Apps Script’i açın.</li>
+   <li>Editördeki her şeyi silip aşağıdaki kodu yapıştırın ve kaydedin.</li>
+   <li>Dağıt &gt; Yeni dağıtım &gt; Tür: Web uygulaması. “Çalıştıran: Ben”, “Erişimi olan: Herkes” seçip dağıtın, izinleri onaylayın.</li>
+   <li>Çıkan Web uygulaması adresini (/exec ile biter) aşağıya yapıştırın.</li>
+  </ol>
+  <textarea id="gs" readonly aria-label="Apps Script kodu"></textarea>
+  <button class="btn" id="gsC">Kodu kopyala</button>
+  <label class="lbl" for="setA" style="display:block;margin-top:12px">Web uygulaması adresi</label>
+  <input type="url" id="setA" placeholder="https://script.google.com/macros/s/…/exec">
+  <label class="lbl" for="setK" style="display:block">Gizli anahtar (isteğe bağlı)</label>
+  <input type="text" id="setK" autocomplete="off" placeholder="Koddaki ANAHTAR ile aynı olmalı">
+  <div class="tools" style="margin-top:0"><button class="btn primary" id="setAS">Kaydet ve dene</button></div>
+  <p class="note" id="setAM"></p>
+ </section>
+</div>
+<nav class="box navc" aria-label="Menü">
+ <button class="ni" data-v="vHome" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Ana sayfa</button>
+ <button class="ni" id="niTx" data-v="vTx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>İşlemler</button>
+ <button class="ni" data-v="vSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Ayarlar</button>
+</nav>
+<div id="gizli" hidden>
+<section class="box dist" aria-label="Dağılım">
+ <small>Dağılım</small>
+ <div class="bar" id="bar"></div>
+ <div class="legend" id="legend"></div>
+</section>
+<div class="tabs" id="tabs" role="group" aria-label="Varlık türü"></div>
+<div class="wrap"><table>
+ <thead><tr><th>Tür</th><th>Ad</th><th>Adet / gram</th><th>Alış fiyatı</th><th>Güncel fiyat</th><th>Değer</th><th>Kâr / zarar</th><th></th></tr></thead>
+ <tbody id="rows"></tbody>
+</table></div>
+<div class="tools">
+ <button class="btn primary" id="bImport">Tablodan yapıştır</button>
+ <button class="btn" id="bAdd">Satır ekle</button>
+ <button class="btn" id="bCopy">Tabloya kopyala</button>
+ <button class="btn" id="bClear">Hepsini sil</button>
+</div>
+<section class="panel box" id="pImport">
+ <p>Google Tablolar’da başlık satırıyla birlikte sütunları seçip kopyalayın ve aşağıya yapıştırın. Sütun sırası: Tür, Ad, Adet, Alış fiyatı, Güncel fiyat. Tür olarak Fon, Hisse veya Altın yazın. Grafiğin geçmişi için isterseniz “Tarih, Toplam değer” satırlarını da ekleyebilirsiniz (ör. 01.12.2026 ve 180.000).</p>
+ <textarea id="paste" placeholder="Fon&#9;TCD&#9;1500&#9;12,40&#9;13,10"></textarea>
+ <div class="tools"><button class="btn primary" id="bLoad">Yükle (mevcut listenin yerine geçer)</button><button class="btn" id="bSample">Örnek veri</button></div>
+</section>
+<section class="panel box" id="pAdd">
+ <form class="add" id="addForm" onsubmit="return false">
+  <select name="type"><option>Fon</option><option>Hisse</option><option>Altın</option></select>
+  <input name="name" placeholder="Ad (ör. TCD, THYAO, Gram altın)">
+  <input name="qty" placeholder="Adet" inputmode="decimal">
+  <input name="cost" placeholder="Alış fiyatı" inputmode="decimal">
+  <input name="price" placeholder="Güncel fiyat" inputmode="decimal">
+  <button class="btn primary" id="bSave" type="button">Ekle</button>
+ </form>
+</section>
+<p class="note">Güncel fiyatları tabloda doğrudan düzenleyebilir ya da tablonuzdan yeniden yapıştırabilirsiniz. Veriler yalnızca bu tarayıcıda saklanır.</p>
+</div>
+</main>
+<div class="modal" id="md" hidden>
+ <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mdT">
+  <div class="sh-h"><b id="mdT">Tümü</b><button class="x" id="mdX" aria-label="Kapat">×</button></div>
+  <div id="mdB"></div>
+ </div>
+</div>
+<script>
+(function(){
+var KEY="portfoy-v1",TYPES=["Fon","Hisse","Altın"],COL={"Fon":"var(--fon)","Hisse":"var(--hisse)","Altın":"var(--altin)"};
+var rows=[],filter="Hepsi",hist=[],days=30,pH=[],HK="efinans-hist";
+function load(){try{var s=localStorage.getItem(KEY);if(s)rows=JSON.parse(s)||[]}catch(e){rows=[]}try{var h=localStorage.getItem(HK);if(h)hist=JSON.parse(h)||[]}catch(e){hist=[]}}
+function save(){snap();saveH();try{localStorage.setItem(KEY,JSON.stringify(rows))}catch(e){}}
+var fm=new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:2});
+var fp=new Intl.NumberFormat("tr-TR",{maximumFractionDigits:2});
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function num(v){
+ if(typeof v==="number")return v;
+ var s=String(v==null?"":v).replace(/[₺\sTL]/gi,"");
+ if(!s)return 0;
+ if(s.indexOf(",")>-1)s=s.replace(/\./g,"").replace(",",".");
+ else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");
+ var n=parseFloat(s);return isNaN(n)?0:n;
+}
+function norm(t){t=String(t||"").toLocaleLowerCase("tr");
+ if(t.indexOf("fon")===0)return "Fon";
+ if(t.indexOf("hisse")===0||t.indexOf("pay")===0)return "Hisse";
+ if(t.indexOf("alt")===0||t.indexOf("gram")>-1)return "Altın";
+ return null}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function parse(text){
+ var out=[];pH=[];
+ text.split(/\r?\n/).forEach(function(line){
+  if(!line.trim())return;
+  var sep=line.indexOf("\t")>-1?"\t":(line.indexOf(";")>-1?";":",");
+  var c=line.split(sep).map(function(x){return x.trim().replace(/^"|"$/g,"")});
+  var m=c[0].match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})$/),m2=c[0].match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(m||m2){var dd=m?m[3]+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[1]).slice(-2):c[0],vv=num(c[1]);if(vv)pH.push({d:dd,v:vv,c:num(c[2])||vv});return}
+  var t=norm(c[0]);if(!t)return;
+  out.push({id:uid(),type:t,name:c[1]||"",qty:num(c[2]),cost:num(c[3]),price:num(c[4])});
+ });
+ return out;
+}
+function calc(r){var v=r.v!=null?r.v:r.qty*r.price,c=r.c!=null?r.c:r.qty*r.cost;return{v:v,c:c,p:v-c,pc:c?(v-c)/c*100:0}}
+function sgn(n){return n>0?"up":(n<0?"down":"")}
+function render(){
+ var tv=0,tc=0,by={};
+ rows.forEach(function(r){var k=calc(r);tv+=k.v;tc+=k.c;by[r.type]=(by[r.type]||0)+k.v});
+ var pl=tv-tc,pc=tc?pl/tc*100:0;
+ document.getElementById("total").textContent=rows.length?fm.format(tv):"—";
+ document.getElementById("cost").textContent=rows.length?fm.format(tc):"—";
+ var p=document.getElementById("pl");
+ p.className=sgn(pl);
+ p.textContent=rows.length?(pl>0?"+":"")+fm.format(pl)+"  (%"+fp.format(pc)+")":"—";
+ var bar="",lg="";
+ TYPES.forEach(function(t){var v=by[t]||0;if(!v||!tv)return;var w=v/tv*100;
+  bar+='<i style="width:'+w+'%;background:'+COL[t]+'" title="'+t+'"></i>';
+  lg+='<span><span class="dot" style="background:'+COL[t]+'"></span>'+t+' <b class="num">%'+fp.format(w)+'</b> · '+fm.format(v)+'</span>'});
+ document.getElementById("bar").innerHTML=bar;
+ document.getElementById("legend").innerHTML=lg||"Henüz veri yok";
+ var tabs="";["Hepsi"].concat(TYPES).forEach(function(t){
+  tabs+='<button data-f="'+t+'" aria-pressed="'+(filter===t)+'">'+t+'</button>'});
+ document.getElementById("tabs").innerHTML=tabs;
+ var list=rows.filter(function(r){return filter==="Hepsi"||r.type===filter});
+ var h="";
+ list.forEach(function(r){var k=calc(r);
+  h+='<tr data-id="'+r.id+'"><td><span class="tag"><span class="dot" style="background:'+COL[r.type]+'"></span>'+r.type+'</span></td>'
+  +'<td>'+esc(r.name)+'</td>'
+  +'<td class="num"><input data-k="qty" value="'+fp.format(r.qty)+'" aria-label="Adet"></td>'
+  +'<td class="num"><input data-k="cost" value="'+fp.format(r.cost)+'" aria-label="Alış fiyatı"></td>'
+  +'<td class="num"><input data-k="price" value="'+fp.format(r.price)+'" aria-label="Güncel fiyat"></td>'
+  +'<td class="num">'+fm.format(k.v)+'</td>'
+  +'<td class="num '+sgn(k.p)+'">'+(k.p>0?"+":"")+fm.format(k.p)+'<br><small>%'+fp.format(k.pc)+'</small></td>'
+  +'<td><button class="x" data-del="'+r.id+'" aria-label="Sil">×</button></td></tr>'});
+ if(!list.length)h='<tr><td colspan="8" class="empty">Henüz varlık yok. “Tablodan yapıştır” ile Google Tablolar’daki verinizi ekleyin ya da “Satır ekle”yi kullanın.</td></tr>';
+ document.getElementById("rows").innerHTML=h;drawChart();drawTypes();
+}
+function dstr(d){var q=d.split("-");return q[2]+"."+q[1]+"."+q[0]}
+function iso(dt){return dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+("0"+dt.getDate()).slice(-2)}
+function snap(){if(!rows.length)return;var v=0,c=0;rows.forEach(function(r){var k=calc(r);v+=k.v;c+=k.c});var t=iso(new Date());hist=hist.filter(function(h){return h.d!==t});hist.push({d:t,v:v,c:c});hist.sort(function(a,b){return a.d<b.d?-1:1})}
+function saveH(){try{localStorage.setItem(HK,JSON.stringify(hist))}catch(e){}}
+var RL={7:"1 hafta",30:"1 ay",90:"3 ay",180:"6 ay",365:"1 yıl"};
+var fc=new Intl.NumberFormat("tr-TR",{notation:"compact",maximumFractionDigits:1});
+function drawChart(){
+ var el=document.getElementById("chart"),lim=new Date();
+ lim.setDate(lim.getDate()-(days-1));
+ var ls=iso(lim),pts=hist.filter(function(h){return h.d>=ls});
+ if(pts.length<2){el.innerHTML='<p class="empty-c">Bu aralıkta yeterli kayıt yok. Fiyatları güncelledikçe her gün otomatik kaydedilir. Geçmiş değerleri de tablodan yapıştırabilirsiniz.</p>';return}
+ var W=360,H=170,L=18,R=18,T=14,B=22,vs=pts.map(function(q){return q.v}),mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs);
+ if(mx===mn){mx+=1;mn-=1}
+ var pd=(mx-mn)*.12;mn-=pd;mx+=pd;
+ var t0=Date.parse(iso(lim)),t1=Date.parse(iso(new Date())),sp=t1-t0||1;
+ function X(q){return L+(Date.parse(q.d)-t0)/sp*(W-L-R)}
+ function Y(v){return T+(1-(v-mn)/(mx-mn))*(H-T-B)}
+ var f=pts[0],l=pts[pts.length-1],diff=l.v-f.v,pc=f.v?diff/f.v*100:0,cl=diff>=0?"up":"down",col=diff>=0?"var(--up)":"var(--down)";
+ var d="",dots="",i;
+ for(i=0;i<pts.length;i++){d+=(i?"L":"M")+X(pts[i]).toFixed(1)+" "+Y(pts[i].v).toFixed(1);
+  if(pts.length<=45)dots+='<circle cx="'+X(pts[i]).toFixed(1)+'" cy="'+Y(pts[i].v).toFixed(1)+'" r="3" style="fill:'+col+'"><title>'+dstr(pts[i].d)+': '+fm.format(pts[i].v)+'</title></circle>'}
+ var grid="";
+ [mx,(mx+mn)/2,mn].forEach(function(v){var y=Y(v);
+  grid+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" style="stroke:var(--line)"/><text x="'+L+'" y="'+(y-3).toFixed(1)+'" style="fill:var(--mute);font-size:10px">'+fc.format(v)+'</text>'});
+ var MN=["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"],DM=864e5,nd=Math.round(sp/DM),tk=[],xt="",mm,k;
+ if(days<=7){for(k=0;k<=nd;k++)tk.push(t0+k*DM)}
+ else if(days<=30){for(k=0;k<=5;k++)tk.push(t0+Math.round(k*nd/5)*DM)}
+ else{mm=new Date(t0);mm=mm.getUTCDate()===1?mm.getTime():Date.UTC(mm.getUTCFullYear(),mm.getUTCMonth()+1,1);
+  while(mm<=t1){tk.push(mm);var q=new Date(mm);mm=Date.UTC(q.getUTCFullYear(),q.getUTCMonth()+1,1)}}
+ tk.forEach(function(t){var q=new Date(t),x=(L+(t-t0)/sp*(W-L-R)).toFixed(1),lb=days<=30?q.getUTCDate()+" "+MN[q.getUTCMonth()]:MN[q.getUTCMonth()];
+  xt+='<line x1="'+x+'" x2="'+x+'" y1="'+(H-B)+'" y2="'+(H-B+3)+'" style="stroke:var(--mute)"/><text x="'+x+'" y="'+(H-6)+'" text-anchor="middle" style="fill:var(--mute);font-size:10px">'+lb+'</text>'});
+ el.innerHTML='<div class="chg num '+cl+'">'+(diff>0?"+":"")+fm.format(diff)+' (%'+fp.format(pc)+') <span class="lbl">'+RL[days]+'</span></div>'
+ +'<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Portföy değeri grafiği">'+grid
+ +'<path d="'+d+'" style="fill:none;stroke:'+col+';stroke-width:2;stroke-linejoin:round"/>'+dots
+ +xt+'</svg>';
+}
+var MK="efinans-market",mk={},ROWS=[["usd","USD/TRY",4],["xau","XAU/TRY (ons)",2],["gram","Gram altın",2]];
+function mkLoad(){try{mk=JSON.parse(localStorage.getItem(MK)||"{}")||{}}catch(e){mk={}}}
+function mkSave(){try{localStorage.setItem(MK,JSON.stringify(mk))}catch(e){}}
+function mf(v,g){return new Intl.NumberFormat("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:g}).format(v)}
+function mkDraw(){
+ var h="";
+ ROWS.forEach(function(r){var o=mk[r[0]]||{},p=o.p||0,q=o.q||0,ch="—",cl="";
+  if(p&&q){var d=p-q,pc=d/q*100;ch=(d>0?"+":"")+mf(d,r[2])+" (%"+fp.format(pc)+")";cl=sgn(d)}
+  h+='<div class="mk-r"><span>'+r[1]+'</span><b class="num">'+(p?"₺"+mf(p,r[2]):"—")+'</b><span class="num '+cl+'">'+ch+'</span></div>'});
+ $("mkRows").innerHTML=h;
+ $("mkT").textContent=mk.t?"Son güncelleme "+new Date(mk.t).toLocaleString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+(mk.s==="manual"?" · elle girildi":(mk.d?" · kur tarihi "+dstr(mk.d):"")):"Henüz fiyat yok";
+}
+function getJ(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()})}
+function pull(dt){return getJ("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@"+dt+"/v1/currencies/usd.json").catch(function(){return getJ("https://"+dt+".currency-api.pages.dev/v1/currencies/usd.json")})}
+function conv(j){var t=j&&j.usd&&j.usd.try,x=j&&j.usd&&j.usd.xau,o={usd:t||0,xau:0,gram:0};if(t&&x){o.xau=t/x;o.gram=o.xau/31.1034768}return o}
+function mkRefresh(){
+ var msg=$("mkMsg");msg.textContent="Güncelleniyor…";
+ pull("latest").then(function(j){
+  var d=j.date,cur=conv(j),pd=new Date(d+"T00:00:00Z");pd.setUTCDate(pd.getUTCDate()-1);
+  return pull(pd.toISOString().slice(0,10)).then(conv,function(){return {}}).then(function(prev){
+   ROWS.forEach(function(r){mk[r[0]]={p:cur[r[0]]||0,q:(prev&&prev[r[0]])||0}});
+   mk.t=Date.now();mk.d=d;mk.s="auto";mkSave();mkDraw();
+   msg.textContent=cur.xau?"":"Altın verisi alınamadı."})
+ }).catch(function(){msg.textContent="Canlı fiyat alınamadı. İnternet bağlantınızı kontrol edin."})
+}
+var SK="efinans-sheet",mdData=[];
+function sheetRef(){var u="";try{u=localStorage.getItem(SK)||""}catch(e){}
+ var g=(u.match(/[#?&]gid=(\d+)/)||[])[1]||"",e=u.match(/\/d\/e\/([a-zA-Z0-9_-]+)/);
+ if(e)return{pub:1,id:e[1],gid:g};
+ var m=u.match(/\/d\/([a-zA-Z0-9_-]+)/)||(/^[a-zA-Z0-9_-]{25,}$/.test(u)?[0,u]:null);
+ return m?{pub:0,id:m[1],gid:g}:null}
+function sheetId(){var r=sheetRef();return r?r.id:""}
+function sheetUrl(){var r=sheetRef();if(!r)return"";
+ if(r.pub)return"https://docs.google.com/spreadsheets/d/e/"+r.id+"/pub?output=csv"+(r.gid?"&gid="+r.gid:"");
+ return"https://docs.google.com/spreadsheets/d/"+r.id+"/gviz/tq?tqx=out:csv&"+(r.gid?"gid="+r.gid:"sheet="+encodeURIComponent("İşlemler"))}
+function csvParse(t){var rows=[],r=[],f="",q=false,i,c;
+ for(i=0;i<t.length;i++){c=t.charAt(i);
+  if(q){if(c==='"'){if(t.charAt(i+1)==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;
+  else if(c===","){r.push(f);f=""}
+  else if(c==="\n"){r.push(f);rows.push(r);r=[];f=""}
+  else if(c!=="\r")f+=c}
+ if(f!==""||r.length){r.push(f);rows.push(r)}
+ return rows}
+function tn(v){return String(v||"").toLocaleLowerCase("tr").replace(/â/g,"a").replace(/\s*\/\s*/g,"/").replace(/\s+/g," ").trim()}
+function findHd(rows){var i,j,h,n=Math.min(rows.length,60);
+ for(i=0;i<n;i++){h={k:-1,p:-1,c:-1};
+  for(j=0;j<rows[i].length;j++){var v=tn(rows[i][j]);
+   if(v==="kod/ad")h.k=j;else if(v==="güncel fiyat")h.p=j;else if(v==="günlük değişim")h.c=j}
+  if(h.k>-1&&h.p>-1&&h.c>-1){h.r=i;return h}}
+ return null}
+var mdFrom="mkAll";
+function mdBase(t,f){mdFrom=f;$("mdT").textContent=t;$("md").hidden=false;$("mdX").focus()}
+function mdClose(){$("md").hidden=true;var f=$(mdFrom);if(f)f.focus()}
+function typesAll(){var a=TYPES.slice();rows.forEach(function(r){if(a.indexOf(r.type)<0)a.push(r.type)});return a}
+function typeStats(){var st={},tv=0;typesAll().forEach(function(t){st[t]={v:0,c:0,n:0}});
+ rows.forEach(function(r){var k=calc(r),o=st[r.type];if(!o)return;o.v+=k.v;o.c+=k.c;o.n++;tv+=k.v});
+ return{st:st,tv:tv}}
+function codeList(t){var l=rows.filter(function(r){return r.type===t}).map(function(r){return{n:r.name,q:r.qty,k:calc(r)}}).sort(function(a,b){return b.k.v-a.k.v});
+ if(!l.length)return"";
+ return '<div class="tc-l">'+l.map(function(x){return '<div class="tc-r"><span>'+esc(x.n)+' <span class="lbl">'+fp.format(x.q)+' adet</span></span><span class="num">'+fm.format(x.k.v)+' <span class="'+sgn(x.k.p)+'">'+(x.k.p>0?"+":"")+'%'+fp.format(x.k.pc)+'</span></span></div>'}).join("")+'</div>'}
+function tCard(t,o,tv,full){var p=o.v-o.c,pc=o.c?p/o.c*100:0,sh=tv?o.v/tv*100:0;
+ return '<div class="tc"><div class="tc-h"><span class="dot" style="background:'+(COL[t]||"var(--mute)")+'"></span>'+t+'</div>'
+ +'<div class="tc-v num">'+fm.format(o.v)+'</div>'
+ +'<div class="num '+sgn(p)+'">'+(p>0?"+":"")+fm.format(p)+' (%'+fp.format(pc)+')</div>'
+ +'<div class="lbl num" style="font-size:12px;margin-top:4px">Portföy payı %'+fp.format(sh)+' · '+o.n+' varlık'+(full?' · Maliyet '+fm.format(o.c):'')+'</div>'+(full?codeList(t):'')+'</div>'}
+function byValue(x,all){return typesAll().filter(function(t){return all||x.st[t].n>0}).sort(function(a,b){return x.st[b].v-x.st[a].v})}
+function drawTypes(){var x=typeStats(),list=byValue(x,false),el=$("tyCards");
+ if(!list.length){el.innerHTML='<p class="empty-c" style="grid-column:1/-1">Henüz varlık yok. Finansal Veriler’deki Tümü’ne basıp Google Tablo bağlantınızı ekleyin.</p>';return}
+ el.innerHTML=list.slice(0,2).map(function(t){return tCard(t,x.st[t],x.tv,false)}).join("")}
+function tyOpen(){mdBase("Yatırım Türleri","tyAll");var x=typeStats();
+ $("mdB").innerHTML='<div class="tcl">'+byValue(x,true).map(function(t){return tCard(t,x.st[t],x.tv,true)}).join("")+'</div>'}
+function mdLinkForm(msg){
+ $("mdB").innerHTML='<p class="note" style="margin:0 0 10px">İşlemler sayfası açıkken adres çubuğundaki bağlantıyı (içinde gid= olan) ya da Paylaş > Bağlantıyı kopyala bağlantısını yapıştırın. Tablonun paylaşım ayarı “Bağlantıya sahip olan herkes görüntüleyebilir” olmalı.</p>'
+ +'<input type="url" id="mdU" placeholder="https://docs.google.com/spreadsheets/d/…" aria-label="Google Tablo bağlantısı">'
+ +(msg?'<p class="down" style="margin:0 0 10px">'+msg+'</p>':'')
+ +'<button class="btn primary" id="mdS">Kaydet</button>';
+ $("mdS").onclick=function(){var v=$("mdU").value.trim(),m=v.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if(!m){mdLinkForm("Geçerli bir Google Tablo bağlantısı yapıştırın.");return}
+  try{localStorage.setItem(SK,v)}catch(e){}
+  mdLoad();sheetSync()}}
+function mdShow(q){
+ q=tn(q);var h="",n=0;
+ mdData.forEach(function(r){if(q&&tn(r[0]).indexOf(q)<0)return;n++;
+  var x=num(String(r[2]).replace("%","").replace("−","-"));
+  h+='<tr><td>'+esc(r[0])+'</td><td class="num">'+esc(r[1])+'</td><td class="num '+sgn(x)+'">'+esc(r[2])+'</td></tr>'});
+ $("mdR").innerHTML=h||'<tr><td colspan="3" class="empty">Eşleşen kayıt yok.</td></tr>'}
+function colMap(R){var K={k:"kod/ad",t:"tür",q:"adet/miktar",b:"birim alış fiyatı",mc:"toplam maliyet",p:"güncel fiyat",mv:"güncel tutar",pl:"kar zarar",ch:"günlük değişim",d:"tarih"},i,j,key,m,n=Math.min(R.length,60);
+ for(i=0;i<n;i++){m={r:i};for(key in K)m[key]=-1;
+  for(j=0;j<R[i].length;j++){var v=tn(R[i][j]);for(key in K)if(m[key]<0&&v===K[key])m[key]=j}
+  if(m.k>-1&&m.t>-1&&m.q>-1&&m.b>-1&&m.p>-1)return m}
+ return null}
+function fetchSheet(){var id=sheetId();
+ return fetch(sheetUrl())
+ .then(function(r){if(!r.ok)throw 0;return r.text()})
+ .then(function(t){if(/^\s*</.test(t))throw 0;return csvParse(t)})}
+function sheetSync(){if(!sheetId())return Promise.resolve(0);
+ return fetchSheet().then(function(R){var m=colMap(R);if(!m)return 0;var out=[];
+  R.slice(m.r+1).forEach(function(r){var k=(r[m.k]||"").trim();if(!k||tn(k)==="toplam")return;
+   var tt=norm(r[m.t]);if(!tt){tt=(r[m.t]||"").trim()||"Diğer";tt=tt.charAt(0).toLocaleUpperCase("tr")+tt.slice(1)}
+   var o={id:uid(),type:tt,name:k,qty:num(r[m.q]),cost:num(r[m.b]),price:num(r[m.p])};
+   if(m.mc>-1&&(r[m.mc]||"").trim())o.c=num(r[m.mc]);
+   if(m.mv>-1&&(r[m.mv]||"").trim())o.v=num(r[m.mv]);
+   if(!o.qty&&!o.v)return;
+   out.push(o)});
+  var g={},ag=[];
+  out.forEach(function(o){var k=calc(o),key=o.type+"|"+tn(o.name),a=g[key];
+   if(!a){a=g[key]={id:o.id,type:o.type,name:o.name,qty:0,c:0,v:0,price:0};ag.push(a)}
+   a.qty+=o.qty;a.c+=k.c;a.v+=k.v;if(o.price)a.price=o.price});
+  ag.forEach(function(a){a.cost=a.qty?a.c/a.qty:0});
+  ag=ag.filter(function(a){return a.qty||a.v});
+  if(ag.length){rows=ag;save();render();return ag.length}return 0
+ }).catch(function(){return -1})}
+function mdLoad(){
+ var id=sheetId(),b=$("mdB");
+ if(!id){mdLinkForm("");return}
+ b.innerHTML='<p class="empty-c">Yükleniyor…</p>';
+ var chg='<p class="note"><button class="lnk" id="mdC">Bağlantıyı değiştir</button></p>',bind=function(){var c=$("mdC");if(c)c.onclick=function(){mdLinkForm("")}};
+ fetch(sheetUrl())
+ .then(function(r){if(!r.ok)throw 0;return r.text()})
+ .then(function(t){
+  if(/^\s*</.test(t))throw 0;
+  var rows=csvParse(t),hd=findHd(rows),seen={};
+  if(!hd){b.innerHTML='<p class="empty-c">Seçili sayfada Kod/Ad, Güncel Fiyat ve Günlük Değişim başlıkları bulunamadı. Bağlantı İşlemler sayfasına ait olmalı.</p>'+chg;bind();return}
+  mdData=[];
+  rows.slice(hd.r+1).forEach(function(r){var k=(r[hd.k]||"").trim();if(!k)return;
+   var row=[k,(r[hd.p]||"").trim(),(r[hd.c]||"").trim()],key=row.join("|");
+   if(seen[key])return;seen[key]=1;mdData.push(row)});
+  if(!mdData.length){b.innerHTML='<p class="empty-c">Başlıkların altında veri bulunamadı.</p>'+chg;bind();return}
+  b.innerHTML='<input type="search" id="mdQ" placeholder="Kod veya ad ara" aria-label="Ara">'
+   +'<div class="wrap"><table class="tt"><thead><tr><th>Kod/Ad</th><th>Güncel Fiyat</th><th>Günlük Değişim</th></tr></thead><tbody id="mdR"></tbody></table></div>'+chg;
+  mdShow("");$("mdQ").oninput=function(){mdShow(this.value)};bind()})
+ .catch(function(){b.innerHTML='<p class="empty-c">Tablo verisi alınamadı. Tablonun paylaşımı “Bağlantıya sahip olan herkes görüntüleyebilir” olmalı ve telefonun interneti açık olmalı. Bu sayfa tarayıcıda açıldıysa Google’a erişemeyebilir; kurulu uygulamada deneyin.</p>'+chg;bind()})}
+var txData=[],txKeys=[];
+function dkey(v){var m=String(v).match(/(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/);return m?(+m[3])*10000+(+m[2])*100+(+m[1]):0}
+function show(v){["vHome","vTx","vSet"].forEach(function(id){$(id).hidden=id!==v});
+ [].forEach.call(document.querySelectorAll(".ni"),function(b){if(b.getAttribute("data-v")===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+ if(v==="vTx")txLoad();if(v==="vSet")setDraw();window.scrollTo(0,0)}
+function txShow(q){q=tn(q);var h="";
+ txData.forEach(function(r){if(q&&tn(r.join(" ")).indexOf(q)<0)return;
+  h+="<tr>"+r.map(function(c,i){var key=txKeys[i],cl="";
+   if(/^(q|b|p|pl|ch)$/.test(key))cl="num";
+   if(key==="pl"||key==="ch")cl+=" "+sgn(num(String(c).replace("%","").replace("−","-")));
+   return '<td class="'+cl+'">'+esc(c)+'</td>'}).join("")+"</tr>"});
+ $("txR").innerHTML=h||'<tr><td colspan="'+txKeys.length+'" class="empty">Eşleşen kayıt yok.</td></tr>'}
+function txLoad(){var b=$("txB");
+ if(!sheetId()){b.innerHTML='<p class="empty-c">Google Tablo bağlantısı yok. Ayarlar’dan bağlantıyı ekleyin.</p>';return}
+ b.innerHTML='<p class="empty-c">Yükleniyor…</p>';
+ fetchSheet().then(function(R){var m=colMap(R);
+  if(!m){b.innerHTML='<p class="empty-c">Seçili sayfada Kod/Ad, Tür, Adet/Miktar, Birim Alış Fiyatı ve Güncel Fiyat başlıkları bulunamadı.</p>';return}
+  var C=[["d","Tarih"],["k","Kod/Ad"],["t","Tür"],["q","Adet"],["b","Alış Fiyatı"],["p","Güncel Fiyat"],["pl","Kâr/Zarar"],["ch","Günlük Değişim"]].filter(function(c){return m[c[0]]>-1});
+  txKeys=C.map(function(c){return c[0]});
+  var data=R.slice(m.r+1).filter(function(r){var k=(r[m.k]||"").trim();return k&&tn(k)!=="toplam"}).map(function(r){return C.map(function(c){return(r[m[c[0]]]||"").trim()})});
+  var di=txKeys.indexOf("d");
+  if(di>-1)data=data.map(function(r,i){return{r:r,i:i}}).sort(function(a,b){return dkey(b.r[di])-dkey(a.r[di])||a.i-b.i}).map(function(x){return x.r});
+  txData=data;
+  if(!data.length){b.innerHTML='<p class="empty-c">Başlıkların altında işlem bulunamadı.</p>';return}
+  b.innerHTML='<input type="search" id="txQ" placeholder="Ara" aria-label="Ara"><div class="wrap"><table class="tx"><thead><tr>'+C.map(function(c){return"<th>"+c[1]+"</th>"}).join("")+'</tr></thead><tbody id="txR"></tbody></table></div>';
+  txShow("");$("txQ").oninput=function(){txShow(this.value)}
+ }).catch(function(){b.innerHTML='<p class="empty-c">Tablo verisi alınamadı. Tablonun paylaşımı “Bağlantıya sahip olan herkes görüntüleyebilir” olmalı ve telefonun interneti açık olmalı.</p>'})}
+function setDraw(){var u="";try{u=localStorage.getItem(SK)||""}catch(e){}$("setU").value=u;$("setA").value=scriptUrl();$("setK").value=keyVal();$("gs").value=GS;$("setM").textContent=sheetId()?"Tablo bağlı.":"Henüz tablo bağlantısı yok."}
+function setSave(){var v=$("setU").value.trim(),m=$("setM");
+ if(!/\/d\/[a-zA-Z0-9_-]+/.test(v)){m.textContent="Geçerli bir Google Tablo bağlantısı yapıştırın.";return}
+ try{localStorage.setItem(SK,v)}catch(e){}
+ m.textContent="Güncelleniyor…";
+ sheetSync().then(function(n){m.textContent=n>0?"Güncellendi: "+n+" varlık yüklendi.":(n===0?"Tablo bulundu ama başlıklar ya da veri bulunamadı.":"Tablo verisi alınamadı. Paylaşım ayarını ve interneti kontrol edin.")})}
+var GS="// E-Finans veri girişi. Tabloda Uzantılar > Apps Script içine yapıştırın.\nvar ANAHTAR = ''; // isteğe bağlı; doluysa uygulamadaki Gizli anahtar ile aynı olmalı\n\nfunction norm_(s) {\n  return String(s).toLocaleLowerCase('tr').replace(/â/g, 'a').replace(/\\s*\\/\\s*/g, '/').replace(/\\s+/g, ' ').trim();\n}\nfunction out_(o) {\n  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);\n}\nfunction doGet() {\n  return out_({ok: true, mesaj: 'E-Finans veri girişi çalışıyor'});\n}\nfunction doPost(e) {\n  var lock = LockService.getScriptLock();\n  try {\n    lock.waitLock(15000);\n    var d = JSON.parse(e.postData.contents);\n    if (ANAHTAR && d.anahtar !== ANAHTAR) return out_({ok: false, error: 'Anahtar yanlış'});\n    var sh = SpreadsheetApp.getActive().getSheetByName('İşlemler');\n    if (!sh) return out_({ok: false, error: 'İşlemler sayfası bulunamadı'});\n    var vals = sh.getDataRange().getValues();\n    var want = {'kod/ad': d.kod, 'tür': d.tur, 'adet/miktar': d.adet, 'birim alış fiyatı': d.birim, 'toplam maliyet': d.maliyet};\n    var hr = -1, cols = {};\n    for (var i = 0; i < Math.min(vals.length, 60) && hr < 0; i++) {\n      var c = {};\n      for (var j = 0; j < vals[i].length; j++) {\n        var k = norm_(vals[i][j]);\n        if (k in want || k === 'tarih') c[k] = j;\n      }\n      if (c['kod/ad'] !== undefined && c['adet/miktar'] !== undefined) { hr = i; cols = c; }\n    }\n    if (hr < 0) return out_({ok: false, error: 'Başlıklar bulunamadı'});\n    var last = hr;\n    for (var r = hr + 1; r < vals.length; r++) {\n      if (String(vals[r][cols['kod/ad']]).trim() !== '') last = r;\n    }\n    var row = last + 2;\n    if (row > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), row - sh.getMaxRows());\n    if (last > hr) {\n      var f = sh.getRange(last + 1, 1, 1, sh.getLastColumn()).getFormulasR1C1()[0];\n      for (var x = 0; x < f.length; x++) {\n        if (f[x] && f[x].toUpperCase().indexOf('ARRAYFORMULA') < 0) sh.getRange(row, x + 1).setFormulaR1C1(f[x]);\n      }\n    }\n    for (var key in want) {\n      if (cols[key] !== undefined) sh.getRange(row, cols[key] + 1).setValue(want[key]);\n    }\n    if (cols['tarih'] !== undefined) sh.getRange(row, cols['tarih'] + 1).setValue(new Date());\n    return out_({ok: true, satir: row});\n  } catch (err) {\n    return out_({ok: false, error: String(err)});\n  } finally {\n    lock.releaseLock();\n  }\n}\n";
+function scriptUrl(){try{return localStorage.getItem("efinans-script")||""}catch(e){return ""}}
+function keyVal(){try{return localStorage.getItem("efinans-key")||""}catch(e){return ""}}
+var fManual=false;
+function txPopup(){mdBase("İşlem ekle","niTx");
+ var names=[],seen={};rows.forEach(function(r){var k=tn(r.name);if(!seen[k]){seen[k]=1;names.push(r.name)}});
+ $("mdB").innerHTML='<div class="fx">'
+ +'<label for="fK">Kod/Ad</label><input id="fK" list="fKl" autocomplete="off" placeholder="ör. THYAO"><datalist id="fKl">'+names.map(function(n){return'<option value="'+esc(n)+'">'}).join("")+'</datalist>'
+ +'<label for="fT">Tür</label><select id="fT">'+typesAll().map(function(t){return"<option>"+esc(t)+"</option>"}).join("")+'</select>'
+ +'<label for="fQ">Adet/Miktar</label><input id="fQ" inputmode="decimal" autocomplete="off">'
+ +'<label for="fB">Birim Alış Fiyatı</label><input id="fB" inputmode="decimal" autocomplete="off">'
+ +'<label for="fM">Toplam Maliyet</label><input id="fM" inputmode="decimal" autocomplete="off" placeholder="Adet × birim fiyat otomatik hesaplanır">'
+ +'<button type="button" class="btn primary" id="fS">Tabloya ekle</button>'
+ +'<button type="button" class="btn" id="fC">Satırı kopyala</button><a class="btn" id="fO" target="_blank" rel="noopener" hidden>Tabloyu aç</a><p class="note" id="fMsg"></p>'
+ +'<p class="note"><button type="button" class="lnk" id="fL">Tüm işlemleri gör</button></p></div>';
+ fManual=false;
+ var auto=function(){if(fManual)return;var q=num($("fQ").value),b=num($("fB").value);$("fM").value=q&&b?fp.format(Math.round(q*b*100)/100):""};
+ $("fQ").oninput=auto;$("fB").oninput=auto;
+ $("fM").oninput=function(){fManual=!!this.value.trim()};
+ $("fS").onclick=txSend;$("fC").onclick=txCopy;
+ var lk="";try{lk=localStorage.getItem(SK)||""}catch(e){}
+ if(/^https:\/\//.test(lk)){$("fO").href=lk;$("fO").hidden=false}
+ $("fL").onclick=function(){mdClose();show("vTx")};
+ $("fK").focus()}
+function txCopy(){var m=$("fMsg"),k=$("fK").value.trim(),q=num($("fQ").value),b=num($("fB").value),c=$("fM").value.trim()?num($("fM").value):Math.round(q*b*100)/100;
+ if(!k){m.textContent="Kod/Ad yazın.";return}
+ if(!(q>0)){m.textContent="Adet/Miktar sıfırdan büyük olmalı.";return}
+ var nf=new Intl.NumberFormat("tr-TR",{maximumFractionDigits:6,useGrouping:false}),t=[k,$("fT").value,nf.format(q),nf.format(b),nf.format(c)].join("\t");
+ var ok=function(){m.textContent="Kopyalandı. Tabloda İşlemler sayfasında ilk boş satırın Kod/Ad hücresine yapıştırın."},no=function(){m.textContent="Kopyalanamadı. Bu satırı elle yazın: "+t.replace(/\t/g," | ")};
+ try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}}
+function txSend(){var m=$("fMsg"),u=scriptUrl();
+ if(!u){m.innerHTML='Doğrudan eklemek için önce Ayarlar’dan veri girişi adresini ekleyin ya da “Satırı kopyala” ile tabloya kendiniz yapıştırın. <button type="button" class="lnk" id="fA">Ayarlar’a git</button>';$("fA").onclick=function(){mdClose();show("vSet")};return}
+ var k=$("fK").value.trim(),q=num($("fQ").value),b=num($("fB").value),c=$("fM").value.trim()?num($("fM").value):Math.round(q*b*100)/100;
+ if(!k){m.textContent="Kod/Ad yazın.";return}
+ if(!(q>0)){m.textContent="Adet/Miktar sıfırdan büyük olmalı.";return}
+ var body={kod:k,tur:$("fT").value,adet:q,birim:b,maliyet:c,anahtar:keyVal()};
+ m.textContent="Gönderiliyor…";$("fS").disabled=true;
+ fetch(u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)})
+ .then(function(r){return r.text()})
+ .then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}
+  $("fS").disabled=false;
+  if(j&&j.ok){m.textContent="Eklendi: "+k+" ("+j.satir+". satır).";["fK","fQ","fB","fM"].forEach(function(id){$(id).value=""});fManual=false;setTimeout(sheetSync,1500)}
+  else m.textContent=j&&j.error?"Tablo hata verdi: "+j.error:"Yanıt anlaşılamadı. Tablonuzu kontrol edin."})
+ .catch(function(){$("fS").disabled=false;m.textContent="Sonuç doğrulanamadı. İnternetinizi kontrol edin ve satırın tabloya eklenip eklenmediğine bakmadan tekrar göndermeyin."})}
+function setAScript(){var u=$("setA").value.trim(),m=$("setAM");
+ if(!/^https:\/\/script\.google\.com\/.+/.test(u)){m.textContent="Geçerli bir Apps Script adresi yapıştırın (https://script.google.com/… ile başlar).";return}
+ try{localStorage.setItem("efinans-script",u);localStorage.setItem("efinans-key",$("setK").value.trim())}catch(e){}
+ m.textContent="Kaydedildi. Deneniyor…";
+ fetch(u).then(function(r){return r.text()}).then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}
+  m.textContent=j&&j.ok?"Bağlantı çalışıyor.":(j?"Adres yanıt verdi ama beklenen içerik gelmedi.":"Adres Apps Script yanıtı vermedi (Google giriş sayfası ya da hata gelmiş olabilir). Dağıtımda erişim “Herkes” olmalı ve adres /exec ile bitmeli.")})
+ .catch(function(){m.textContent="Adrese bu sayfadan ulaşılamadı. Adresi telefonun tarayıcısında doğrudan açın; orada ok: true yazan bir yanıt görüyorsanız sorun bu sayfanın tarayıcı kısıtıdır (ör. claude.ai bağlantısı), kurulu uygulamada ya da kendi adresinizde çalışır."})}
+function copyGS(){var b=$("gsC");var done=function(){b.textContent="Kopyalandı";setTimeout(function(){b.textContent="Kodu kopyala"},1500)};
+ try{navigator.clipboard.writeText(GS).then(done,function(){$("gs").select()})}catch(e){$("gs").select()}}
+function $(id){return document.getElementById(id)}
+function toggle(id){var a=$("pImport"),b=$("pAdd");
+ var t=$(id);var was=t.classList.contains("open");a.classList.remove("open");b.classList.remove("open");if(!was)t.classList.add("open")}
+$("bImport").onclick=function(){toggle("pImport")};
+$("bAdd").onclick=function(){toggle("pAdd")};
+$("bLoad").onclick=function(){var n=parse($("paste").value);
+ if(!n.length){alert&&0;$("paste").placeholder="Satır bulunamadı. Her satır Fon, Hisse veya Altın ile başlamalı.";return}
+ rows=n;pH.forEach(function(q){hist=hist.filter(function(h){return h.d!==q.d});hist.push(q)});hist.sort(function(a,b){return a.d<b.d?-1:1});save();render();$("paste").value="";$("pImport").classList.remove("open")};
+$("bSample").onclick=function(){$("paste").value="Fon\tTCD\t1500\t12,40\t13,10\nFon\tAFT\t800\t95,20\t101,75\nHisse\tTHYAO\t40\t285,50\t312,00\nHisse\tASELS\t100\t62,30\t58,90\nAltın\tGram altın\t25\t2.650,00\t3.010,00"};
+$("bSave").onclick=function(){var f=$("addForm");
+ var name=f.name.value.trim();if(!name){f.name.focus();return}
+ rows.push({id:uid(),type:f.type.value,name:name,qty:num(f.qty.value),cost:num(f.cost.value),price:num(f.price.value)});
+ f.reset();save();render()};
+$("bCopy").onclick=function(){
+ var t="Tür\tAd\tAdet\tAlış fiyatı\tGüncel fiyat\n"+rows.map(function(r){return[r.type,r.name,r.qty,r.cost,r.price].join("\t").replace(/(\d)\.(\d)/g,"$1,$2")}).join("\n");
+ var done=function(){$("bCopy").textContent="Kopyalandı";setTimeout(function(){$("bCopy").textContent="Tabloya kopyala"},1500)};
+ try{navigator.clipboard.writeText(t).then(done,function(){$("paste").value=t;toggle("pImport")})}catch(e){$("paste").value=t;toggle("pImport")}};
+var armed=false;
+$("bClear").onclick=function(){
+ if(!armed){armed=true;this.textContent="Emin misiniz? Tekrar tıklayın";var b=this;setTimeout(function(){armed=false;b.textContent="Hepsini sil"},3000);return}
+ rows=[];save();render();armed=false;this.textContent="Hepsini sil"};
+$("tabs").onclick=function(e){var f=e.target.getAttribute("data-f");if(f){filter=f;render()}};
+$("rows").onclick=function(e){var d=e.target.getAttribute("data-del");if(d){rows=rows.filter(function(r){return r.id!==d});save();render()}};
+$("rows").onchange=function(e){var i=e.target,tr=i.closest("tr");if(!tr||!i.getAttribute("data-k"))return;
+ var r=rows.filter(function(x){return x.id===tr.getAttribute("data-id")})[0];if(!r)return;
+ r[i.getAttribute("data-k")]=num(i.value);save();render()};
+document.querySelector(".range").onchange=function(e){days=+e.target.value;drawChart()};
+load();snap();saveH();render();
+mkLoad();mkDraw();mkRefresh();sheetSync();
+[].forEach.call(document.querySelectorAll(".ni"),function(b){b.onclick=function(){var v=b.getAttribute("data-v");if(v==="vTx")txPopup();else show(v)}});
+$("setS").onclick=setSave;$("setAS").onclick=setAScript;$("gsC").onclick=copyGS;
+$("mkAll").onclick=function(){mdBase("Tümü","mkAll");mdLoad()};$("tyAll").onclick=tyOpen;$("mdX").onclick=mdClose;
+$("md").onclick=function(e){if(e.target===this)mdClose()};
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("md").hidden)mdClose()});
+document.addEventListener("visibilitychange",function(){if(!document.hidden){mkRefresh();sheetSync()}});
+})();
+</script>
+</body>
+</html>
